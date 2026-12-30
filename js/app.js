@@ -843,7 +843,14 @@ function renderHasilScd() {
   applyFilterScd();
 }
 
-function applyFilterScd() {
+const sortCountScd = document.getElementById('sortCountScd');
+sortCountScd.addEventListener('click', () => {
+  const active = sortCountScd.getAttribute('aria-pressed') === 'true';
+  sortCountScd.setAttribute('aria-pressed', String(!active));
+  applyFilterScd();
+});
+
+function getRowsScd() {
   const d = window._scdData || { belumScb: [], sudahScb: [], doubleScb: [] };
 
   let list = [];
@@ -853,12 +860,21 @@ function applyFilterScd() {
   if (filterScd.sudahScb1x) list = list.concat(sudahScb1x.map(u => ({ ...u, kategori: 'SUDAH SCB' })));
   if (filterScd.doubleScb)  list = list.concat(d.doubleScb.map(u => ({ ...u, kategori: 'DOUBLE SCB' })));
 
+  if (sortCountScd.getAttribute('aria-pressed') === 'true') {
+    return list.sort((a, b) => (b.trxCount || 0) - (a.trxCount || 0));
+  }
+
   const order = { 'DOUBLE SCB': 0, 'SUDAH SCB': 1, 'BELUM SCB': 2 };
   list.sort((a, b) => {
     if (order[a.kategori] !== order[b.kategori]) return order[a.kategori] - order[b.kategori];
     return b.total - a.total;
   });
 
+  return list;
+}
+
+function applyFilterScd() {
+  const list = getRowsScd();
   const tbody = document.querySelector('#tblHasilScd tbody');
   if (!list.length) {
     tbody.innerHTML = `<tr><td colspan="5" class="empty-msg">Tidak ada data yang cocok dengan filter.</td></tr>`;
@@ -895,14 +911,7 @@ function initFilterScd() {
 initFilterScd();
 
 btnCopyScd.addEventListener('click', async () => {
-  const d = window._scdData;
-  if (!d) return;
-
-  let list = [];
-  if (filterScd.belumScb)   list = list.concat(d.belumScb.map(u => ({ ...u, kategori: 'BELUM SCB' })));
-  if (filterScd.sudahScb1x) list = list.concat(d.sudahScb.filter(u => u.scbCount === 1).map(u => ({ ...u, kategori: 'SUDAH SCB' })));
-  if (filterScd.doubleScb)  list = list.concat(d.doubleScb.map(u => ({ ...u, kategori: 'DOUBLE SCB' })));
-
+  const list = getRowsScd();
   if (!list.length) return;
 
   const tsv = list.map(r => `${r.username}\t${r.total}\t${r.kategori}`).join('\n');
@@ -913,14 +922,7 @@ btnCopyScd.addEventListener('click', async () => {
 });
 
 btnDownloadScd.addEventListener('click', () => {
-  const d = window._scdData;
-  if (!d) return;
-
-  let list = [];
-  if (filterScd.belumScb)   list = list.concat(d.belumScb.map(u => ({ ...u, kategori: 'BELUM SCB' })));
-  if (filterScd.sudahScb1x) list = list.concat(d.sudahScb.filter(u => u.scbCount === 1).map(u => ({ ...u, kategori: 'SUDAH SCB' })));
-  if (filterScd.doubleScb)  list = list.concat(d.doubleScb.map(u => ({ ...u, kategori: 'DOUBLE SCB' })));
-
+  const list = getRowsScd();
   if (!list.length) return;
 
   const wb = XLSX.utils.book_new();
@@ -942,6 +944,7 @@ btnDownloadScd.addEventListener('click', () => {
 
 
 btnResetScd.addEventListener('click', () => {
+  sortCountScd.setAttribute('aria-pressed', 'false');
   rawRowsScd = []; hasilScd = [];
   fileScd.value = '';
   nameScd.textContent = ''; infoScd.textContent = '';
