@@ -1,6 +1,3 @@
-/* =========================================================
-   parser.js — Parser untuk Audit NDP (Versi Perbaikan Tanggal)
-   ========================================================= */
 function parseAcuan(text) {
   const rows = parseCSV(text);
   if (!rows.length) return [];
